@@ -1,0 +1,151 @@
+CREATE DATABASE food_delivery_platform;
+
+USE food_delivery_platform;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    phone VARCHAR(20),
+    role ENUM('customer', 'manager', 'agent', 'admin') NOT NULL,
+    profile_pic TEXT,
+    is_active TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE restaurants (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    manager_id INT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    description TEXT,
+    cuisine_type VARCHAR(100),
+    address TEXT NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    logo_path TEXT,
+    opening_hours TEXT,
+    delivery_radius_km DECIMAL(5,2),
+    is_open TINYINT(1) DEFAULT 0,
+    is_approved TINYINT(1) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (manager_id) REFERENCES users(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE menu_categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurant_id INT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    display_order INT DEFAULT 0,
+
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE menu_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurant_id INT NOT NULL,
+    category_id INT,
+    name VARCHAR(150) NOT NULL,
+    description TEXT,
+    price DECIMAL(10,2) NOT NULL,
+    image_path TEXT,
+    is_available TINYINT(1) DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (category_id) REFERENCES menu_categories(id)
+    ON DELETE SET NULL
+);
+
+CREATE TABLE orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    restaurant_id INT NOT NULL,
+    agent_id INT NULL,
+    delivery_address TEXT NOT NULL,
+    payment_method VARCHAR(50) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+    delivery_fee DECIMAL(10,2) NOT NULL,
+    total_amount DECIMAL(10,2) NOT NULL,
+
+    status ENUM(
+        'pending',
+        'accepted',
+        'preparing',
+        'ready',
+        'picked_up',
+        'delivered',
+        'cancelled'
+    ) DEFAULT 'pending',
+
+    estimated_delivery_minutes INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (customer_id) REFERENCES users(id),
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id),
+    FOREIGN KEY (agent_id) REFERENCES users(id)
+);
+
+CREATE TABLE order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL,
+    menu_item_id INT NOT NULL,
+    quantity INT NOT NULL,
+    unit_price DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (order_id) REFERENCES orders(id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (menu_item_id) REFERENCES menu_items(id)
+);
+
+CREATE TABLE reviews (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT UNIQUE NOT NULL,
+    customer_id INT NOT NULL,
+    restaurant_id INT NOT NULL,
+    rating INT NOT NULL,
+    comment TEXT,
+    manager_reply TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (order_id) REFERENCES orders(id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (customer_id) REFERENCES users(id),
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+);
+
+CREATE TABLE saved_restaurants (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    restaurant_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE(customer_id, restaurant_id),
+
+    FOREIGN KEY (customer_id) REFERENCES users(id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE complaints (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    submitter_id INT NOT NULL,
+    subject VARCHAR(200) NOT NULL,
+    description TEXT NOT NULL,
+
+    status ENUM('open', 'resolved') DEFAULT 'open',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (submitter_id) REFERENCES users(id)
+    ON DELETE CASCADE
+);
+admin mail ar pass ki
